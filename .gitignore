@@ -1,0 +1,7 @@
+.env
+venv/
+__pycache__/
+*.pyc
+pricewise copy.db
+pricewise_backup.db
+app_backup.py

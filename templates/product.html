@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}
+{% if product %}{{ product.product_name }} — PriceWise{% else %}Product Details — PriceWise{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="py-4 py-md-5">
+    <div class="container">
+        {% if db_error %}
+        <div class="alert alert-warning" role="alert">
+            {{ db_error }}
+        </div>
+        <a href="{{ url_for('home') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+            &larr; Back to Home
+        </a>
+        {% elif product %}
+        <!-- Breadcrumb Navigation -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb small mb-0">
+                <li class="breadcrumb-item">
+                    <a href="{{ url_for('home') }}" class="text-decoration-none">Home</a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="{{ url_for('search', category=product.category) }}" class="text-decoration-none">
+                        {{ product.category }}
+                    </a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">
+                    {{ product.product_name }}
+                </li>
+            </ol>
+        </nav>
+
+        <!-- Product Overview Card -->
+        <div class="card pw-detail-card mb-4">
+            <div class="card-body p-4 p-lg-5">
+                <div class="row align-items-center g-4">
+                    <div class="col-md-3 col-lg-2 text-center">
+                        <div class="pw-detail-icon-box mx-auto d-flex align-items-center justify-content-center" aria-hidden="true">
+                            <span class="pw-detail-emoji">{{ category_emojis.get(product.category, '🛒') }}</span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-9 col-lg-10">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <a
+                                href="{{ url_for('search', category=product.category) }}"
+                                class="badge pw-cat-badge text-decoration-none"
+                            >
+                                {{ category_emojis.get(product.category, '🛒') }} {{ product.category }}
+                            </a>
+                            <span class="badge pw-model-badge">Brand: {{ product.brand }}</span>
+                            <span class="badge pw-model-badge">Model: {{ product.model }}</span>
+                        </div>
+
+                        <h1 class="h2 fw-bold pw-section-title mb-2">
+                            {{ product.product_name }}
+                        </h1>
+
+                        <p class="text-muted mb-3">
+                            {{ product.description }}
+                        </p>
+
+                        <div class="d-flex flex-wrap align-items-center gap-3 pt-2 border-top">
+                            {% if product.min_price_formatted %}
+                            <div>
+                                <span class="text-muted small d-block">Best Price Available</span>
+                                <span class="pw-detail-price fw-bold">₹{{ product.min_price_formatted }}</span>
+                            </div>
+                            <div class="vr d-none d-sm-block"></div>
+                            {% endif %}
+                            <div>
+                                <span class="text-muted small d-block">Stores Compared</span>
+                                <span class="fw-semibold">
+                                    {{ product.store_count }} {% if product.store_count == 1 %}store{% else %}stores{% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Price Comparison Table -->
+        <div class="card pw-detail-card">
+            <div class="card-header bg-white border-bottom py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h2 class="h5 fw-bold pw-section-title mb-0">Price Comparison</h2>
+                    <p class="text-muted small mb-0">Sorted from lowest price to highest price</p>
+                </div>
+                <a href="{{ url_for('search', category=product.category) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                    &larr; More in {{ product.category }}
+                </a>
+            </div>
+
+            <div class="card-body p-0">
+                {% if offers %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 pw-comparison-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="ps-4">Store</th>
+                                <th scope="col">Price</th>
+                                <th scope="col">Last updated</th>
+                                <th scope="col">Status</th>
+                                <th scope="col" class="text-end pe-4">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for offer in offers %}
+                            <tr class="{% if offer.is_lowest %}table-success pw-lowest-row{% endif %}">
+                                <td class="ps-4 fw-semibold">
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <span>{{ offer.store_name }}</span>
+                                        {% if offer.is_lowest %}
+                                        <span class="badge bg-success pw-lowest-badge">Lowest price</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="fw-bold {% if offer.is_lowest %}text-success fs-5{% else %}pw-price-cell{% endif %}">
+                                    ₹{{ offer.price_formatted }}
+                                </td>
+                                <td class="text-muted small">
+                                    {{ offer.fetched_at }}
+                                </td>
+                                <td>
+                                    {% if offer.is_live %}
+                                    <span class="badge pw-live-badge">{{ offer.status_label }}</span>
+                                    {% else %}
+                                    <span class="badge pw-demo-badge">{{ offer.status_label }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-4">
+                                    {% if offer.product_url %}
+                                    <a
+                                        href="{{ offer.product_url }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="btn btn-sm {% if offer.is_lowest %}btn-success{% else %}btn-primary pw-compare-btn{% endif %} px-3"
+                                    >
+                                        Go to store &nearr;
+                                    </a>
+                                    {% else %}
+                                    <span class="text-muted small">Unavailable</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted">
+                    No store offers are currently available for this product.
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="card-footer bg-white border-top p-4">
+                <div class="alert alert-info pw-disclaimer-box mb-0 small" role="note">
+                    <strong>Note:</strong> Prices are sample data for an academic project. Click 'Go to store' to see the current price on the store's website.
+                </div>
+            </div>
+        </div>
+
+        <!-- Price History Chart Card -->
+        <div class="card pw-detail-card mt-4">
+            <div class="card-header bg-white border-bottom py-3 px-4">
+                <h2 class="h5 fw-bold pw-section-title mb-0">Price History (last 30 days)</h2>
+            </div>
+
+            <div class="card-body p-4">
+                {% if price_history_data.has_history %}
+                <div class="pw-chart-container">
+                    <canvas
+                        id="priceHistoryChart"
+                        aria-label="Price history line chart across stores"
+                        role="img"
+                    ></canvas>
+                </div>
+                <p class="text-muted small mb-0 mt-3">
+                    Demo data for academic purposes.
+                </p>
+                {% else %}
+                <div class="pw-empty-state text-center py-4 px-3">
+                    <p class="text-muted fw-medium mb-0">Not enough price history yet</p>
+                </div>
+                <p class="text-muted small mb-0 mt-3">
+                    Demo data for academic purposes.
+                </p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if product and price_history_data.has_history %}
+<script id="price-history-data" type="application/json">{{ price_history_data | tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="{{ url_for('static', filename='js/price_chart.js') }}"></script>
+{% endif %}
+{% endblock %}

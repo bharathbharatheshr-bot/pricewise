@@ -1,0 +1,64 @@
+{% macro render_pagination(pagination, endpoint, anchor='', q='', category='') %}
+{% if pagination and pagination.total_pages > 1 %}
+<nav
+    aria-label="Product pagination"
+    class="mt-4 pt-3 border-top d-flex flex-column flex-md-row justify-content-between align-items-center gap-3"
+>
+    <div class="text-muted small">
+        Showing {{ pagination.start_item }}&ndash;{{ pagination.end_item }} of {{ pagination.total_count }} products
+        (Page {{ pagination.page }} of {{ pagination.total_pages }})
+    </div>
+
+    <ul class="pagination pagination-sm pw-pagination mb-0 flex-wrap justify-content-center">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            {% if pagination.has_prev %}
+            <a
+                class="page-link"
+                href="{{ url_for(endpoint, page=pagination.prev_page, q=q or None, category=category or None) }}{{ anchor }}"
+                aria-label="Previous page"
+            >
+                &laquo; Prev
+            </a>
+            {% else %}
+            <span class="page-link">&laquo; Prev</span>
+            {% endif %}
+        </li>
+
+        {% for p in pagination.page_numbers %}
+            {% if p is none %}
+            <li class="page-item disabled">
+                <span class="page-link">&hellip;</span>
+            </li>
+            {% elif p == pagination.page %}
+            <li class="page-item active" aria-current="page">
+                <span class="page-link">{{ p }}</span>
+            </li>
+            {% else %}
+            <li class="page-item">
+                <a
+                    class="page-link"
+                    href="{{ url_for(endpoint, page=p, q=q or None, category=category or None) }}{{ anchor }}"
+                >
+                    {{ p }}
+                </a>
+            </li>
+            {% endif %}
+        {% endfor %}
+
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            {% if pagination.has_next %}
+            <a
+                class="page-link"
+                href="{{ url_for(endpoint, page=pagination.next_page, q=q or None, category=category or None) }}{{ anchor }}"
+                aria-label="Next page"
+            >
+                Next &raquo;
+            </a>
+            {% else %}
+            <span class="page-link">Next &raquo;</span>
+            {% endif %}
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{% endmacro %}

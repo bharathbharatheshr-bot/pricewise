@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import render_pagination %}
+
+{% block title %}Search Results — PriceWise{% endblock %}
+
+{% block content %}
+<section class="py-4 py-md-5">
+    <div class="container">
+        <!-- Page Header & Active Filters -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
+            <div>
+                <h1 class="h3 fw-bold pw-section-title mb-1">
+                    {% if selected_category %}
+                        {{ category_emojis.get(selected_category, '🛒') }} {{ selected_category }}
+                    {% elif search_query %}
+                        Search results for "{{ search_query }}"
+                    {% else %}
+                        All Products
+                    {% endif %}
+                </h1>
+                <p class="text-muted mb-0 small">
+                    {% if invalid_category %}
+                        Please choose one of the supported categories.
+                    {% else %}
+                        Showing {{ pagination.start_item }}&ndash;{{ pagination.end_item }} of {{ pagination.total_count }}
+                        {% if pagination.total_count == 1 %}product{% else %}products{% endif %}
+                        {% if search_query and selected_category %}
+                            matching "{{ search_query }}" in {{ selected_category }}
+                        {% endif %}
+                    {% endif %}
+                </p>
+            </div>
+
+            <a href="{{ url_for('home') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                &larr; Back to Home
+            </a>
+        </div>
+
+        <!-- Validation & Live Sync Notices -->
+        {% if was_truncated %}
+        <div class="alert alert-info py-2 small" role="alert">
+            Your search query was trimmed to {{ max_search_length }} characters.
+        </div>
+        {% endif %}
+
+        {% if live_notice %}
+        <div class="alert alert-info py-2 small" role="status">
+            {{ live_notice }}
+        </div>
+        {% endif %}
+
+        {% if invalid_category %}
+        <div class="alert alert-warning" role="alert">
+            Invalid category selected. Please pick a valid category from the menu above.
+        </div>
+        {% endif %}
+
+        {% if db_error %}
+        <div class="alert alert-warning" role="alert">
+            {{ db_error }}
+        </div>
+        {% elif not invalid_category and results %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for item in results %}
+            <div class="col">
+                <div class="card h-100 pw-product-card">
+                    <div class="card-body d-flex flex-column p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge pw-cat-badge">
+                                {{ category_emojis.get(item.category, '🛒') }} {{ item.category }}
+                            </span>
+                            <span class="badge {% if item.status_badge == 'Live' %}pw-live-badge{% else %}pw-demo-badge{% endif %}">{{ item.status_badge }}</span>
+                        </div>
+
+                        <p class="pw-brand-label text-uppercase small fw-semibold mb-1">
+                            {{ item.brand }} &middot; {{ item.model }}
+                        </p>
+                        <h2 class="h6 fw-bold pw-product-title mb-2">
+                            {{ item.product_name }}
+                        </h2>
+                        <p class="text-muted small mb-3">
+                            {{ item.description }}
+                        </p>
+
+                        <div class="d-flex justify-content-between align-items-baseline mb-3">
+                            <span class="pw-price-text fw-bold">
+                                From ₹{{ item.min_price_formatted }}
+                            </span>
+                            <span class="text-muted small">
+                                {{ item.store_count }} {% if item.store_count == 1 %}store{% else %}stores{% endif %}
+                            </span>
+                        </div>
+
+                        <!-- Store Price Comparison List -->
+                        <div class="mt-auto pw-offer-list rounded-3 p-3 mb-3">
+                            <div class="small fw-semibold text-primary mb-2">Store Offers</div>
+                            {% for offer in item.offers %}
+                            <div class="d-flex justify-content-between align-items-center py-1 {% if not loop.last %}border-bottom{% endif %}">
+                                <span class="small fw-medium">
+                                    {{ offer.store_name }}
+                                    <span class="badge {% if offer.status_label == 'Live' %}pw-live-badge-sm{% else %}pw-demo-badge-sm{% endif %} ms-1">{{ offer.status_label }}</span>
+                                </span>
+                                <span class="small fw-bold {% if loop.first %}text-success{% else %}text-dark{% endif %}">
+                                    ₹{{ offer.price_formatted }}
+                                </span>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <a
+                            href="{{ url_for('product_detail', product_id=item.product_id) }}"
+                            class="btn btn-primary w-100 pw-compare-btn btn-sm stretched-link"
+                        >
+                            View Price Comparison
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {{ render_pagination(pagination, 'search', q=search_query, category=selected_category) }}
+        {% elif not invalid_category %}
+        <div class="card pw-empty-state text-center p-5">
+            <div class="fs-1 mb-2" aria-hidden="true">🔍</div>
+            <h2 class="h5 fw-bold pw-section-title mb-2">No match found</h2>
+            <p class="text-muted mb-4">
+                {% if search_query %}
+                    We couldn't find "{{ search_query }}" in our catalog or live feed. Try searching directly on a store:
+                {% else %}
+                    Try another keyword or explore one of our categories.
+                {% endif %}
+            </p>
+            {% if external_search_links %}
+            <div class="d-flex flex-wrap justify-content-center gap-2 mb-4">
+                {% for link in external_search_links %}
+                <a
+                    href="{{ link.url }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-primary pw-compare-btn rounded-pill px-4"
+                >
+                    Search on {{ link.store_name }} &nearr;
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+            <div>
+                <a href="{{ url_for('home') }}" class="btn btn-outline-primary rounded-pill px-4">
+                    Return to Home
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
