@@ -5,3 +5,4 @@ __pycache__/
 pricewise copy.db
 pricewise_backup.db
 app_backup.py
+check_db.py
