@@ -362,6 +362,7 @@ def home():
     """Render the PriceWise front page with hero, categories, and paginated deals."""
     requested_page = _parse_page_arg()
     deals, pagination, db_error = _fetch_top_deals(requested_page)
+
     return render_template(
         "home.html",
         deals=deals,
