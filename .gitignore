@@ -6,3 +6,5 @@ pricewise copy.db
 pricewise_backup.db
 app_backup.py
 check_db.py
+add_demo_offers.py
+pricewise_before_store.db
