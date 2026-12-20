@@ -8,3 +8,6 @@ app_backup.py
 check_db.py
 add_demo_offers.py
 pricewise_before_store.db
+fix_urls.py
+pricewise_before_stores.db
+pricewise_before_urls.db
