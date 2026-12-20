@@ -139,7 +139,7 @@
                                         rel="noopener noreferrer"
                                         class="btn btn-sm {% if offer.is_lowest %}btn-success{% else %}btn-primary pw-compare-btn{% endif %} px-3"
                                     >
-                                        Go to store &nearr;
+                                        {% if offer.is_live %}View live data &nearr;{% else %}Visit store &nearr;{% endif %}
                                     </a>
                                     {% else %}
                                     <span class="text-muted small">Unavailable</span>
@@ -159,7 +159,8 @@
 
             <div class="card-footer bg-white border-top p-4">
                 <div class="alert alert-info pw-disclaimer-box mb-0 small" role="note">
-                    <strong>Note:</strong> Prices are sample data for an academic project. Click 'Go to store' to see the current price on the store's website.
+                    <strong>Note:</strong>  Prices marked Live come from a public demo catalog API (DummyJSON). Prices marked Live come from a public demo catalog API (DummyJSON). Prices marked Sample are generated demo data for an academic project. 'Visit store' opens the store's home page, where these fictional products may not be listed.
+
                 </div>
             </div>
         </div>
