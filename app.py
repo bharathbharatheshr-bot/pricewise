@@ -1,6 +1,6 @@
 """
 app.py - Main Flask web application for PriceWise.
-Run the seed script first (py seed.py), then start the server (py app.py).
+Run seed_catalog.py first if pricewise.db is missing, then start the server (py app.py).
 """
 
 import os
@@ -12,7 +12,7 @@ from flask import Flask, abort, jsonify, render_template, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_talisman import Talisman
-from connectors import fetch_and_store_live_products, search_and_store_live_products
+from import_real import import_real_products
 
 # Load environment variables from .env before configuring the app
 load_dotenv()
@@ -31,7 +31,7 @@ CSP_POLICY = {
     "default-src": "'self'",
     "script-src": ["'self'", "https://cdn.jsdelivr.net"],
     "style-src": ["'self'", "https://cdn.jsdelivr.net"],
-    "img-src": ["'self'", "data:", "https://cdn.dummyjson.com"],
+    "img-src": ["'self'", "data:"],
     "font-src": ["'self'", "https://cdn.jsdelivr.net"],
 }
 Talisman(
@@ -53,20 +53,21 @@ DB_PATH = os.path.join(BASE_DIR, "pricewise.db")
 
 # Allow-listed categories with emoji icons for the navbar and home page tiles
 CATEGORIES = [
-    {"name": "Mobiles", "emoji": "📱"},
-    {"name": "Laptops", "emoji": "💻"},
-    {"name": "Accessories", "emoji": "🎧"},
-    {"name": "Appliances", "emoji": "❄️"},
-    {"name": "Books", "emoji": "📚"},
-    {"name": "Kitchen", "emoji": "🍳"},
-    {"name": "Fashion", "emoji": "👟"},
-    {"name": "Beauty", "emoji": "💄"},
-    {"name": "Groceries", "emoji": "🛒"},
-    {"name": "Home", "emoji": "🛋️"},
-    {"name": "Sports", "emoji": "⚽"},
+    {"name": "Mobiles", "emoji": "📱", "icon": "mobiles.svg"},
+    {"name": "Laptops", "emoji": "💻", "icon": "laptops.svg"},
+    {"name": "Accessories", "emoji": "🎧", "icon": "accessories.svg"},
+    {"name": "Appliances", "emoji": "❄️", "icon": "appliances.svg"},
+    {"name": "Books", "emoji": "📚", "icon": "books.svg"},
+    {"name": "Kitchen", "emoji": "🍳", "icon": "kitchen.svg"},
+    {"name": "Fashion", "emoji": "👟", "icon": "fashion.svg"},
+    {"name": "Beauty", "emoji": "💄", "icon": "beauty.svg"},
+    {"name": "Groceries", "emoji": "🛒", "icon": "groceries.svg"},
+    {"name": "Home", "emoji": "🛋️", "icon": "home.svg"},
+    {"name": "Sports", "emoji": "⚽", "icon": "sports.svg"},
 ]
 ALLOWED_CATEGORIES = {item["name"] for item in CATEGORIES}
 CATEGORY_EMOJI_MAP = {item["name"]: item["emoji"] for item in CATEGORIES}
+CATEGORY_ICON_MAP = {item["name"]: item["icon"] for item in CATEGORIES}
 
 MAX_SEARCH_LENGTH = 60
 PER_PAGE = 12
@@ -188,6 +189,16 @@ def safe_external_url(url):
     return ""
 
 
+def _offer_status_meta(data_status):
+    """Map database data_status to UI badge text and boolean flags."""
+    normalized = str(data_status or "").strip().lower()
+    if normalized == "verified":
+        return "Verified", True, False
+    if normalized == "live":
+        return "Live", False, True
+    return "Sample price", False, False
+
+
 CHART_COLORS = [
     "#1463ff",  # PriceWise Blue
     "#10b981",  # Emerald Green
@@ -286,6 +297,7 @@ def inject_globals():
     return {
         "categories": CATEGORIES,
         "category_emojis": CATEGORY_EMOJI_MAP,
+        "category_icons": CATEGORY_ICON_MAP,
         "max_search_length": MAX_SEARCH_LENGTH,
     }
 
@@ -297,7 +309,7 @@ def _fetch_top_deals(requested_page=1):
     pagination = _build_pagination(0, requested_page)
 
     if not os.path.exists(DB_PATH):
-        db_error = "Database not found. Run 'py seed.py' first to load demo products."
+        db_error = "Database not found. Run 'py seed_catalog.py' first to load products."
         return deals, pagination, db_error
 
     conn = get_db_connection()
@@ -323,6 +335,8 @@ def _fetch_top_deals(requested_page=1):
                 MIN(o.price) AS min_price,
                 COUNT(DISTINCT o.store_id) AS store_count,
                 CASE
+                    WHEN SUM(CASE WHEN o.data_status = 'verified' THEN 1 ELSE 0 END) > 0
+                    THEN 'Verified'
                     WHEN SUM(CASE WHEN o.data_status = 'live' THEN 1 ELSE 0 END) > 0
                     THEN 'Live'
                     ELSE 'Sample price'
@@ -330,7 +344,9 @@ def _fetch_top_deals(requested_page=1):
             FROM products p
             INNER JOIN offers o ON p.product_id = o.product_id
             GROUP BY p.product_id
-            ORDER BY p.product_name ASC
+            ORDER BY
+                CASE WHEN SUM(CASE WHEN o.data_status = 'verified' THEN 1 ELSE 0 END) > 0 THEN 0 ELSE 1 END,
+                p.product_name ASC
             LIMIT ? OFFSET ?
             """,
             (pagination["per_page"], pagination["offset"]),
@@ -357,16 +373,89 @@ def _fetch_top_deals(requested_page=1):
     return deals, pagination, db_error
 
 
+def _fetch_hero_snapshot():
+    """Load one verified product with multiple real store offers for the hero card."""
+    if not os.path.exists(DB_PATH):
+        return None
+    conn = get_db_connection()
+    try:
+        prod = conn.execute(
+            """
+            SELECT p.product_id, p.product_name
+            FROM products p
+            INNER JOIN offers o ON p.product_id = o.product_id
+            WHERE o.data_status = 'verified'
+            GROUP BY p.product_id
+            HAVING COUNT(DISTINCT o.store_id) >= 2
+            ORDER BY COUNT(DISTINCT o.store_id) DESC, p.product_id ASC
+            LIMIT 1
+            """
+        ).fetchone()
+        if prod is None:
+            return None
+
+        offer_rows = conn.execute(
+            """
+            SELECT s.store_name, o.price
+            FROM offers o
+            INNER JOIN stores s ON o.store_id = s.store_id
+            WHERE o.product_id = ? AND o.data_status = 'verified'
+            ORDER BY o.price ASC
+            LIMIT 3
+            """,
+            (prod["product_id"],),
+        ).fetchall()
+        if not offer_rows:
+            return None
+
+        return {
+            "product_id": prod["product_id"],
+            "product_name": prod["product_name"],
+            "offers": [
+                {
+                    "store_name": row["store_name"],
+                    "price_formatted": format_inr(row["price"]),
+                    "is_lowest": idx == 0,
+                }
+                for idx, row in enumerate(offer_rows)
+            ],
+        }
+    except sqlite3.OperationalError:
+        return None
+    finally:
+        conn.close()
+
+
+def _fetch_category_counts():
+    """Return product counts per category for category tile subtitles."""
+    if not os.path.exists(DB_PATH):
+        return {}
+    conn = get_db_connection()
+    try:
+        rows = conn.execute(
+            "SELECT category, COUNT(*) AS total FROM products GROUP BY category"
+        ).fetchall()
+        return {row["category"]: row["total"] for row in rows}
+    except sqlite3.OperationalError:
+        return {}
+    finally:
+        conn.close()
+
+
 @app.route("/")
 def home():
     """Render the PriceWise front page with hero, categories, and paginated deals."""
     requested_page = _parse_page_arg()
     deals, pagination, db_error = _fetch_top_deals(requested_page)
+    hero_snapshot = _fetch_hero_snapshot()
+    category_counts = _fetch_category_counts()
 
     return render_template(
         "home.html",
         deals=deals,
         pagination=pagination,
+        hero_snapshot=hero_snapshot,
+        category_counts=category_counts,
         db_error=db_error,
         refresh_result=None,
         search_query="",
@@ -376,14 +465,24 @@ def home():
 
 @app.route("/refresh", methods=["GET", "POST"])
 def refresh_live_data():
-    """Fetch live DummyJSON products safely and show sync status on the home page."""
-    refresh_result = fetch_and_store_live_products(DB_PATH)
+    """Sync verified products from real_products.csv without adding fake/DummyJSON items."""
+    sync_counts = import_real_products()
+    refresh_result = {
+        "ok": True,
+        "added": sync_counts["added"],
+        "updated": sync_counts["updated"],
+        "skipped": sync_counts["skipped"],
+    }
     requested_page = _parse_page_arg()
     deals, pagination, db_error = _fetch_top_deals(requested_page)
+    hero_snapshot = _fetch_hero_snapshot()
+    category_counts = _fetch_category_counts()
     return render_template(
         "home.html",
         deals=deals,
         pagination=pagination,
+        hero_snapshot=hero_snapshot,
+        category_counts=category_counts,
         db_error=db_error,
         refresh_result=refresh_result,
         search_query="",
@@ -439,6 +538,8 @@ def _run_search_query(where_sql, params, requested_page):
                 MIN(o.price) AS min_price,
                 COUNT(DISTINCT o.store_id) AS store_count,
                 CASE
+                    WHEN SUM(CASE WHEN o.data_status = 'verified' THEN 1 ELSE 0 END) > 0
+                    THEN 'Verified'
                     WHEN SUM(CASE WHEN o.data_status = 'live' THEN 1 ELSE 0 END) > 0
                     THEN 'Live'
                     ELSE 'Sample price'
@@ -447,7 +548,10 @@ def _run_search_query(where_sql, params, requested_page):
             INNER JOIN offers o ON p.product_id = o.product_id
             {where_sql}
             GROUP BY p.product_id
-            ORDER BY min_price ASC, p.product_name ASC
+            ORDER BY
+                CASE WHEN SUM(CASE WHEN o.data_status = 'verified' THEN 1 ELSE 0 END) > 0 THEN 0 ELSE 1 END,
+                min_price ASC,
+                p.product_name ASC
             LIMIT ? OFFSET ?
             """,
             params + [pagination["per_page"], pagination["offset"]],
@@ -471,15 +575,17 @@ def _run_search_query(where_sql, params, requested_page):
                 (row["product_id"],),
             ).fetchall()
 
-            offers_list = [
-                {
-                    "store_name": offer["store_name"],
-                    "price_formatted": format_inr(offer["price"]),
-                    "product_url": offer["product_url"],
-                    "status_label": "Live" if offer["data_status"] == "live" else "Sample price",
-                }
-                for offer in offer_rows
-            ]
+            offers_list = []
+            for offer in offer_rows:
+                status_label, _, _ = _offer_status_meta(offer["data_status"])
+                offers_list.append(
+                    {
+                        "store_name": offer["store_name"],
+                        "price_formatted": format_inr(offer["price"]),
+                        "product_url": safe_external_url(offer["product_url"]),
+                        "status_label": status_label,
+                    }
+                )
 
             results.append(
                 {
@@ -561,7 +667,7 @@ def search():
     external_search_links = []
 
     if not os.path.exists(DB_PATH):
-        db_error = "Database not found. Run 'py seed.py' first to load demo products."
+        db_error = "Database not found. Run 'py seed_catalog.py' first to load products."
     elif not invalid_category:
         try:
             conditions = []
@@ -590,19 +696,11 @@ def search():
 
             results, pagination = _run_search_query(where_sql, params, requested_page)
 
-            # Fallback to live DummyJSON search when keyword query has fewer than 3 local matches
-            if search_query and pagination["total_count"] < 3:
-                live_sync = search_and_store_live_products(search_query, DB_PATH)
-                if live_sync["added"] > 0:
-                    results, pagination = _run_search_query(where_sql, params, requested_page)
-                    live_notice = f"Fetched {live_sync['added']} live match(es) from external catalog."
-                elif not live_sync["ok"]:
-                    live_notice = "Live search is temporarily unavailable; showing local results."
-
-            if not results and search_query:
-                external_search_links = _build_external_search_links(search_query)
+            fallback_term = search_query or selected_category
+            if not results and fallback_term:
+                external_search_links = _build_external_search_links(fallback_term)
         except sqlite3.OperationalError:
-            db_error = "Database tables are missing. Run 'py seed.py' to initialize them."
+            db_error = "Database tables are missing. Run 'py seed_catalog.py' to initialize them."
 
     return render_template(
         "search.html",
@@ -627,7 +725,7 @@ def product_detail(product_id):
     db_error = None
 
     if not os.path.exists(DB_PATH):
-        db_error = "Database not found. Run 'py seed.py' first to load demo products."
+        db_error = "Database not found. Run 'py seed_catalog.py' first to load products."
     else:
         conn = get_db_connection()
         try:
@@ -687,7 +785,7 @@ def product_detail(product_id):
             min_price = offer_rows[0]["price"] if offer_rows else None
 
             for offer in offer_rows:
-                is_live = str(offer["data_status"]).strip().lower() == "live"
+                status_label, is_verified, is_live = _offer_status_meta(offer["data_status"])
                 offers.append(
                     {
                         "offer_id": offer["offer_id"],
@@ -695,7 +793,8 @@ def product_detail(product_id):
                         "price": offer["price"],
                         "price_formatted": format_inr(offer["price"]),
                         "fetched_at": offer["fetched_at"],
-                        "status_label": "Live" if is_live else "Sample price",
+                        "status_label": status_label,
+                        "is_verified": is_verified,
                         "is_live": is_live,
                         "product_url": safe_external_url(offer["product_url"]),
                         "is_lowest": min_price is not None and offer["price"] == min_price,
@@ -713,7 +812,7 @@ def product_detail(product_id):
                 "store_count": len(offers),
             }
         except sqlite3.OperationalError:
-            db_error = "Database tables are missing. Run 'py seed.py' to initialize them."
+            db_error = "Database tables are missing. Run 'py seed_catalog.py' to initialize them."
         finally:
             conn.close()
 

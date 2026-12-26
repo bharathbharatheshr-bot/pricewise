@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="accBg" x1="12" y1="12" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8F1FF"/>
+      <stop offset="100%" stop-color="#D2E4FF"/>
+    </linearGradient>
+    <linearGradient id="cupGrad" x1="25" y1="52" x2="46" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="54" fill="url(#accBg)"/>
+  <ellipse cx="60" cy="96" rx="34" ry="5" fill="#94A3B8" opacity="0.35"/>
+  <!-- Headband -->
+  <path d="M29 63V54C29 36.8 42.9 23 60 23C77.1 23 91 36.8 91 54V63" stroke="#1E293B" stroke-width="8" stroke-linecap="round"/>
+  <path d="M35 45C40 31 49 25 60 25C71 25 80 31 85 45" stroke="#2563EB" stroke-width="3" stroke-linecap="round"/>
+  <!-- Left & Right Earcups -->
+  <rect x="21" y="55" width="14" height="30" rx="7" fill="url(#cupGrad)"/>
+  <rect x="31" y="58" width="6" height="24" rx="3" fill="#475569"/>
+  <rect x="85" y="55" width="14" height="30" rx="7" fill="url(#cupGrad)"/>
+  <rect x="83" y="58" width="6" height="24" rx="3" fill="#475569"/>
+  <circle cx="28" cy="70" r="3" fill="#3B82F6"/>
+  <circle cx="92" cy="70" r="3" fill="#3B82F6"/>
+  <!-- TWS Earbuds Case in front -->
+  <rect x="47" y="72" width="26" height="22" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+  <path d="M47 80H73" stroke="#CBD5E1" stroke-width="1.4"/>
+  <circle cx="60" cy="86" r="1.8" fill="#22C55E"/>
+</svg>

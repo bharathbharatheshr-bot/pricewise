@@ -223,21 +223,45 @@ body {
     }
 }
 
-/* Category Tiles with Hover Effect */
+/* Category Tiles with Reliance-Style Product Icons */
 .pw-category-tile {
     border: 1px solid var(--pw-border);
-    border-radius: 14px;
-    background-color: var(--pw-blue-soft);
+    border-radius: 16px;
+    background-color: #ffffff;
     color: var(--pw-text-dark);
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .pw-category-tile:hover {
     transform: translateY(-4px);
-    background-color: #ffffff;
+    background-color: var(--pw-blue-soft);
     border-color: var(--pw-blue-primary);
-    box-shadow: 0 10px 22px rgba(20, 99, 255, 0.12);
+    box-shadow: 0 10px 22px rgba(20, 99, 255, 0.14);
     color: var(--pw-blue-primary);
+}
+
+.pw-cat-thumb-wrap {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background-color: #f0f6ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.pw-category-tile:hover .pw-cat-thumb-wrap {
+    transform: scale(1.07);
+    box-shadow: 0 6px 14px rgba(20, 99, 255, 0.14);
+}
+
+.pw-cat-thumb {
+    width: 74px;
+    height: 74px;
+    object-fit: contain;
+    display: block;
 }
 
 .pw-cat-emoji {
@@ -246,7 +270,19 @@ body {
 }
 
 .pw-cat-name {
-    font-size: 0.92rem;
+    font-size: 0.94rem;
+}
+
+.pw-cat-count {
+    font-size: 0.76rem;
+    margin-top: 2px;
+}
+
+.pw-search-cat-icon {
+    width: 52px;
+    height: 52px;
+    object-fit: contain;
+    flex-shrink: 0;
 }
 
 /* Product Cards */
@@ -291,6 +327,14 @@ body {
     background-color: #dcfce7;
     color: #166534;
     border: 1px solid #86efac;
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+
+.pw-verified-badge-sm {
+    background-color: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #7dd3fc;
     font-size: 0.68rem;
     font-weight: 600;
 }
@@ -356,6 +400,13 @@ body {
     line-height: 1;
 }
 
+.pw-detail-cat-img {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    display: block;
+}
+
 .pw-model-badge {
     background-color: var(--pw-blue-soft);
     color: var(--pw-text-dark);
@@ -374,6 +425,15 @@ body {
     background-color: #dcfce7;
     color: #166534;
     border: 1px solid #86efac;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 0.35em 0.7em;
+}
+
+.pw-verified-badge {
+    background-color: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #7dd3fc;
     font-weight: 600;
     border-radius: 999px;
     padding: 0.35em 0.7em;

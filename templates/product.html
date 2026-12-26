@@ -37,8 +37,16 @@
             <div class="card-body p-4 p-lg-5">
                 <div class="row align-items-center g-4">
                     <div class="col-md-3 col-lg-2 text-center">
-                        <div class="pw-detail-icon-box mx-auto d-flex align-items-center justify-content-center" aria-hidden="true">
-                            <span class="pw-detail-emoji">{{ category_emojis.get(product.category, '🛒') }}</span>
+                        <div class="pw-detail-icon-box mx-auto d-flex align-items-center justify-content-center p-2">
+                            {% if category_icons.get(product.category) %}
+                            <img
+                                src="{{ url_for('static', filename='images/categories/' + category_icons.get(product.category)) }}"
+                                alt="{{ product.category }}"
+                                class="pw-detail-cat-img"
+                            >
+                            {% else %}
+                            <span class="pw-detail-emoji" aria-hidden="true">{{ category_emojis.get(product.category, '🛒') }}</span>
+                            {% endif %}
                         </div>
                     </div>
 
@@ -125,7 +133,9 @@
                                     {{ offer.fetched_at }}
                                 </td>
                                 <td>
-                                    {% if offer.is_live %}
+                                    {% if offer.is_verified %}
+                                    <span class="badge pw-verified-badge">{{ offer.status_label }}</span>
+                                    {% elif offer.is_live %}
                                     <span class="badge pw-live-badge">{{ offer.status_label }}</span>
                                     {% else %}
                                     <span class="badge pw-demo-badge">{{ offer.status_label }}</span>
@@ -139,7 +149,7 @@
                                         rel="noopener noreferrer"
                                         class="btn btn-sm {% if offer.is_lowest %}btn-success{% else %}btn-primary pw-compare-btn{% endif %} px-3"
                                     >
-                                        {% if offer.is_live %}View live data &nearr;{% else %}Visit store &nearr;{% endif %}
+                                        {% if offer.is_verified %}View product &nearr;{% elif offer.is_live %}View live data &nearr;{% else %}Find on {{ offer.store_name }} &nearr;{% endif %}
                                     </a>
                                     {% else %}
                                     <span class="text-muted small">Unavailable</span>
@@ -159,8 +169,7 @@
 
             <div class="card-footer bg-white border-top p-4">
                 <div class="alert alert-info pw-disclaimer-box mb-0 small" role="note">
-                    <strong>Note:</strong>  Prices marked Live come from a public demo catalog API (DummyJSON). Prices marked Live come from a public demo catalog API (DummyJSON). Prices marked Sample are generated demo data for an academic project. 'Visit store' opens the store's home page, where these fictional products may not be listed.
-
+                    <strong>Note:</strong> Prices marked <strong>Verified</strong> link directly to exact store product pages. Prices marked <strong>Sample price</strong> show estimated INR comparisons and open the store's search page for that product so you can verify the latest live price.
                 </div>
             </div>
         </div>

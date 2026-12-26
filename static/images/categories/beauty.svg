@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="beaBg" x1="12" y1="12" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8F1FF"/>
+      <stop offset="100%" stop-color="#D2E4FF"/>
+    </linearGradient>
+    <linearGradient id="serumBottle" x1="34" y1="44" x2="62" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="100%" stop-color="#E11D48"/>
+    </linearGradient>
+    <linearGradient id="creamJar" x1="58" y1="68" x2="94" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FCE7F3"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="54" fill="url(#beaBg)"/>
+  <ellipse cx="60" cy="96" rx="35" ry="5" fill="#94A3B8" opacity="0.35"/>
+  <!-- Serum dropper bottle -->
+  <rect x="44" y="21" width="8" height="13" rx="4" fill="#1E293B"/>
+  <rect x="41" y="32" width="14" height="8" rx="2" fill="#F59E0B"/>
+  <rect x="33" y="42" width="30" height="49" rx="7" fill="url(#serumBottle)" stroke="#BE123C" stroke-width="1.2"/>
+  <rect x="38" y="54" width="20" height="24" rx="3" fill="#FFF1F2" opacity="0.9"/>
+  <line x1="42" y1="62" x2="54" y2="62" stroke="#E11D48" stroke-width="2" stroke-linecap="round"/>
+  <line x1="42" y1="68" x2="51" y2="68" stroke="#FB7185" stroke-width="2" stroke-linecap="round"/>
+  <!-- Moisturizer cream jar -->
+  <rect x="57" y="65" width="36" height="8" rx="3" fill="#F59E0B"/>
+  <rect x="59" y="72" width="32" height="20" rx="5" fill="url(#creamJar)" stroke="#F472B6" stroke-width="1.3"/>
+  <rect x="65" y="78" width="20" height="8" rx="2" fill="#FBCFE8"/>
+</svg>

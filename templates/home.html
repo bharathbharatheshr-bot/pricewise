@@ -26,22 +26,35 @@
             </div>
             <div class="col-lg-4 d-none d-lg-block">
                 <div class="pw-hero-card p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <span class="fw-semibold text-primary">Price Check Snapshot</span>
-                        <span class="badge pw-demo-badge">Sample price</span>
+                    {% if hero_snapshot %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-semibold text-primary">Verified Price Snapshot</span>
+                        <span class="badge pw-verified-badge">Verified</span>
                     </div>
-                    <div class="pw-snapshot-row d-flex justify-content-between py-2 border-bottom">
-                        <span>Amazon</span>
-                        <span class="fw-semibold">₹24,999</span>
+                    <p class="small fw-bold mb-2 text-truncate" title="{{ hero_snapshot.product_name }}">
+                        <a href="{{ url_for('product_detail', product_id=hero_snapshot.product_id) }}" class="text-decoration-none pw-section-title">
+                            {{ hero_snapshot.product_name }}
+                        </a>
+                    </p>
+                    {% for offer in hero_snapshot.offers %}
+                    <div class="pw-snapshot-row d-flex justify-content-between align-items-center py-2 {% if not loop.last %}border-bottom{% endif %}">
+                        <span class="{% if offer.is_lowest %}fw-bold text-success{% endif %}">
+                            {{ offer.store_name }}{% if offer.is_lowest %} (Lowest){% endif %}
+                        </span>
+                        <span class="{% if offer.is_lowest %}fw-bold text-success{% else %}fw-semibold{% endif %}">
+                            ₹{{ offer.price_formatted }}
+                        </span>
                     </div>
-                    <div class="pw-snapshot-row d-flex justify-content-between py-2 border-bottom">
-                        <span>Flipkart</span>
-                        <span class="fw-semibold">₹25,499</span>
+                    {% endfor %}
+                    {% else %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-semibold text-primary">PriceWise</span>
+                        <span class="badge pw-verified-badge">Verified</span>
                     </div>
-                    <div class="pw-snapshot-row d-flex justify-content-between align-items-center pt-2">
-                        <span class="fw-bold text-success">Croma (Lowest)</span>
-                        <span class="fw-bold text-success">₹24,100</span>
-                    </div>
+                    <p class="small text-muted mb-0">
+                        Add real products in <code>real_products.csv</code> and run <code>py import_real.py</code>.
+                    </p>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -54,7 +67,7 @@
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h2 class="h4 fw-bold pw-section-title mb-1">Shop by Category</h2>
-                <p class="text-muted mb-0 small">Pick a category to compare demo offers across stores</p>
+                <p class="text-muted mb-0 small">Pick a category to compare real offers across stores</p>
             </div>
         </div>
 
@@ -65,8 +78,18 @@
                     href="{{ url_for('search', category=cat.name) }}"
                     class="pw-category-tile card h-100 text-center text-decoration-none p-3"
                 >
-                    <div class="pw-cat-emoji mb-2" aria-hidden="true">{{ cat.emoji }}</div>
+                    <div class="pw-cat-thumb-wrap mx-auto mb-2">
+                        <img
+                            src="{{ url_for('static', filename='images/categories/' + cat.icon) }}"
+                            alt="{{ cat.name }}"
+                            class="pw-cat-thumb"
+                            loading="lazy"
+                        >
+                    </div>
                     <div class="pw-cat-name fw-semibold">{{ cat.name }}</div>
+                    {% if category_counts and category_counts.get(cat.name) %}
+                    <div class="pw-cat-count text-muted">{{ category_counts.get(cat.name) }} products</div>
+                    {% endif %}
                 </a>
             </div>
             {% endfor %}
@@ -81,16 +104,13 @@
             <div>
                 <h2 class="h4 fw-bold pw-section-title mb-1">Top Deals</h2>
                 <p class="text-muted mb-0 small">
-                    Lowest starting prices compared across demo and live stores
+                    Lowest starting prices compared across real store listings
                     {% if pagination and pagination.total_count %}
-                        &middot; {{ pagination.total_count }} products
+                        &middot; {{ pagination.total_count }} {% if pagination.total_count == 1 %}product{% else %}products{% endif %}
                     {% endif %}
                 </p>
             </div>
             <div class="d-flex flex-wrap gap-2">
-                <a href="{{ url_for('refresh_live_data') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
-                    &#8635; Refresh Live Deals
-                </a>
                 <a href="{{ url_for('search') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
                     View all deals &rarr;
                 </a>
@@ -100,7 +120,7 @@
         {% if refresh_result %}
         <div class="alert {% if refresh_result.ok %}alert-success{% else %}alert-warning{% endif %}" role="alert">
             {% if refresh_result.ok %}
-                Live sync complete: {{ refresh_result.added }} added, {{ refresh_result.skipped }} duplicates skipped.
+                Catalog sync complete: {{ refresh_result.added }} added, {{ refresh_result.updated }} updated, {{ refresh_result.skipped }} unchanged.
             {% else %}
                 {{ refresh_result.error }} Showing existing catalog data.
             {% endif %}
@@ -121,7 +141,7 @@
                             <span class="badge pw-cat-badge">
                                 {{ category_emojis.get(item.category, '🛒') }} {{ item.category }}
                             </span>
-                            <span class="badge {% if item.status_badge == 'Live' %}pw-live-badge{% else %}pw-demo-badge{% endif %}">{{ item.status_badge }}</span>
+                            <span class="badge {% if item.status_badge == 'Verified' %}pw-verified-badge{% elif item.status_badge == 'Live' %}pw-live-badge{% else %}pw-demo-badge{% endif %}">{{ item.status_badge }}</span>
                         </div>
 
                         <p class="pw-brand-label text-uppercase small fw-semibold mb-1">
@@ -155,7 +175,7 @@
         {{ render_pagination(pagination, 'home', anchor='#top-deals') }}
         {% else %}
         <div class="alert alert-info" role="alert">
-            No deals found yet. Run <code>py seed.py</code> to load demo products.
+            No deals found yet. Run <code>py seed_catalog.py</code> to load products.
         </div>
         {% endif %}
     </div>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="lapBg" x1="12" y1="12" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8F1FF"/>
+      <stop offset="100%" stop-color="#D2E4FF"/>
+    </linearGradient>
+    <linearGradient id="lapScreen" x1="26" y1="26" x2="94" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="lapBase" x1="14" y1="78" x2="106" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="54" fill="url(#lapBg)"/>
+  <ellipse cx="60" cy="94" rx="40" ry="5.5" fill="#94A3B8" opacity="0.35"/>
+  <!-- Lid & bezel -->
+  <rect x="23" y="25" width="74" height="51" rx="5" fill="#1E293B" stroke="#475569" stroke-width="1.5"/>
+  <rect x="27" y="29" width="66" height="43" rx="2.5" fill="url(#lapScreen)"/>
+  <circle cx="60" cy="27" r="1.2" fill="#94A3B8"/>
+  <!-- Screen UI -->
+  <path d="M27 31.5C27 30.1 28.1 29 29.5 29H72L27 65V31.5Z" fill="#FFFFFF" opacity="0.18"/>
+  <rect x="33" y="36" width="24" height="14" rx="3" fill="#FFFFFF" opacity="0.26"/>
+  <rect x="61" y="36" width="26" height="28" rx="3" fill="#FFFFFF" opacity="0.2"/>
+  <rect x="33" y="54" width="24" height="10" rx="3" fill="#FFFFFF" opacity="0.22"/>
+  <!-- Base & keyboard -->
+  <path d="M22 76H98L106 87C106.8 88.2 105.9 90 104.3 90H15.7C14.1 90 13.2 88.2 14 87L22 76Z" fill="url(#lapBase)" stroke="#64748B" stroke-width="1.2"/>
+  <rect x="26" y="78.5" width="68" height="4.5" rx="1.2" fill="#334155"/>
+  <rect x="50" y="84.5" width="20" height="3.5" rx="1.2" fill="#CBD5E1" stroke="#94A3B8" stroke-width="0.8"/>
+  <path d="M52 90H68" stroke="#64748B" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

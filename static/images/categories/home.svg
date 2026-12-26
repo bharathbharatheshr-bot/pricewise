@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="homBg" x1="12" y1="12" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8F1FF"/>
+      <stop offset="100%" stop-color="#D2E4FF"/>
+    </linearGradient>
+    <linearGradient id="sofaGrad" x1="22" y1="44" x2="98" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#0369A1"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="54" fill="url(#homBg)"/>
+  <ellipse cx="60" cy="95" rx="38" ry="5" fill="#94A3B8" opacity="0.35"/>
+  <!-- Minimalist Lamp -->
+  <path d="M84 26H96L99 39H81L84 26Z" fill="#FBBF24"/>
+  <line x1="90" y1="39" x2="90" y2="82" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+  <!-- Modern Sofa Back & Cushions -->
+  <rect x="24" y="45" width="64" height="28" rx="9" fill="url(#sofaGrad)"/>
+  <rect x="31" y="61" width="24" height="14" rx="4" fill="#38BDF8"/>
+  <rect x="57" y="61" width="24" height="14" rx="4" fill="#38BDF8"/>
+  <!-- Armrests -->
+  <rect x="19" y="57" width="12" height="25" rx="5" fill="#075985"/>
+  <rect x="81" y="57" width="12" height="25" rx="5" fill="#075985"/>
+  <!-- Base & wooden legs -->
+  <rect x="24" y="74" width="64" height="10" rx="3" fill="#0C4A6E"/>
+  <rect x="28" y="84" width="5" height="8" rx="2" fill="#92400E"/>
+  <rect x="79" y="84" width="5" height="8" rx="2" fill="#92400E"/>
+  <!-- Throw pillow -->
+  <rect x="34" y="52" width="14" height="12" rx="3" transform="rotate(-10 34 52)" fill="#FDE68A"/>
+</svg>

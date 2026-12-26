@@ -8,27 +8,36 @@
     <div class="container">
         <!-- Page Header & Active Filters -->
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
-            <div>
-                <h1 class="h3 fw-bold pw-section-title mb-1">
-                    {% if selected_category %}
-                        {{ category_emojis.get(selected_category, '🛒') }} {{ selected_category }}
-                    {% elif search_query %}
-                        Search results for "{{ search_query }}"
-                    {% else %}
-                        All Products
-                    {% endif %}
-                </h1>
-                <p class="text-muted mb-0 small">
-                    {% if invalid_category %}
-                        Please choose one of the supported categories.
-                    {% else %}
-                        Showing {{ pagination.start_item }}&ndash;{{ pagination.end_item }} of {{ pagination.total_count }}
-                        {% if pagination.total_count == 1 %}product{% else %}products{% endif %}
-                        {% if search_query and selected_category %}
-                            matching "{{ search_query }}" in {{ selected_category }}
+            <div class="d-flex align-items-center gap-3">
+                {% if selected_category and category_icons.get(selected_category) %}
+                <img
+                    src="{{ url_for('static', filename='images/categories/' + category_icons.get(selected_category)) }}"
+                    alt="{{ selected_category }}"
+                    class="pw-search-cat-icon d-none d-sm-block"
+                >
+                {% endif %}
+                <div>
+                    <h1 class="h3 fw-bold pw-section-title mb-1">
+                        {% if selected_category %}
+                            {{ selected_category }}
+                        {% elif search_query %}
+                            Search results for "{{ search_query }}"
+                        {% else %}
+                            All Products
                         {% endif %}
-                    {% endif %}
-                </p>
+                    </h1>
+                    <p class="text-muted mb-0 small">
+                        {% if invalid_category %}
+                            Please choose one of the supported categories.
+                        {% else %}
+                            Showing {{ pagination.start_item }}&ndash;{{ pagination.end_item }} of {{ pagination.total_count }}
+                            {% if pagination.total_count == 1 %}product{% else %}products{% endif %}
+                            {% if search_query and selected_category %}
+                                matching "{{ search_query }}" in {{ selected_category }}
+                            {% endif %}
+                        {% endif %}
+                    </p>
+                </div>
             </div>
 
             <a href="{{ url_for('home') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
@@ -69,7 +78,7 @@
                             <span class="badge pw-cat-badge">
                                 {{ category_emojis.get(item.category, '🛒') }} {{ item.category }}
                             </span>
-                            <span class="badge {% if item.status_badge == 'Live' %}pw-live-badge{% else %}pw-demo-badge{% endif %}">{{ item.status_badge }}</span>
+                            <span class="badge {% if item.status_badge == 'Verified' %}pw-verified-badge{% elif item.status_badge == 'Live' %}pw-live-badge{% else %}pw-demo-badge{% endif %}">{{ item.status_badge }}</span>
                         </div>
 
                         <p class="pw-brand-label text-uppercase small fw-semibold mb-1">
@@ -98,7 +107,7 @@
                             <div class="d-flex justify-content-between align-items-center py-1 {% if not loop.last %}border-bottom{% endif %}">
                                 <span class="small fw-medium">
                                     {{ offer.store_name }}
-                                    <span class="badge {% if offer.status_label == 'Live' %}pw-live-badge-sm{% else %}pw-demo-badge-sm{% endif %} ms-1">{{ offer.status_label }}</span>
+                                    <span class="badge {% if offer.status_label == 'Verified' %}pw-verified-badge-sm{% elif offer.status_label == 'Live' %}pw-live-badge-sm{% else %}pw-demo-badge-sm{% endif %} ms-1">{{ offer.status_label }}</span>
                                 </span>
                                 <span class="small fw-bold {% if loop.first %}text-success{% else %}text-dark{% endif %}">
                                     ₹{{ offer.price_formatted }}
@@ -124,8 +133,8 @@
             <div class="fs-1 mb-2" aria-hidden="true">🔍</div>
             <h2 class="h5 fw-bold pw-section-title mb-2">No match found</h2>
             <p class="text-muted mb-4">
-                {% if search_query %}
-                    We couldn't find "{{ search_query }}" in our catalog or live feed. Try searching directly on a store:
+                {% if search_query or selected_category %}
+                    We don't have verified listings for "{{ search_query or selected_category }}" yet. You can search directly on these stores:
                 {% else %}
                     Try another keyword or explore one of our categories.
                 {% endif %}

@@ -1,47 +1,176 @@
-import csv, sqlite3
-from datetime import datetime
+"""
+import_real.py - Imports verified real product offers and URLs from real_products.csv
+into pricewise.db using parameterized SQL queries.
+Run after editing real_products.csv: py import_real.py
+"""
 
-c = sqlite3.connect("pricewise.db")
-stores = {n.strip(): i for i, n in c.execute("select store_id, store_name from stores")}
-now = datetime.now().isoformat(timespec="seconds")
-pids, added, skipped = {}, 0, 0
+import csv
+import os
+import sqlite3
+from datetime import datetime, timezone
+from urllib.parse import urlparse
 
-with open("real_products.csv", newline="", encoding="utf-8-sig") as f:
-    for r in csv.DictReader(f):
-        name, store = r["product_name"].strip(), r["store"].strip()
-        url, ptxt = r["url"].strip(), r["price"].replace(",", "").strip()
-        if not name or not url or not ptxt:
-            skipped += 1
-            continue
-        if store not in stores:
-            print("Unknown store, skipped:", store)
-            skipped += 1
-            continue
-        if name not in pids:
-            row = c.execute("select product_id from products where product_name=?", (name,)).fetchone()
-            if row:
-                pids[name] = row[0]
-            else:
-                cur = c.execute(
-                    "insert into products (product_name, category, brand, model, description) values (?,?,?,?,?)",
-                    (name, r["category"].strip(), r["brand"].strip(), r["model"].strip(), r["description"].strip()))
-                pids[name] = cur.lastrowid
-        price = int(float(ptxt))
-        existing = c.execute("select offer_id, price from offers where product_id=? and store_id=? and product_url=?",
-                             (pids[name], stores[store], url)).fetchone()
-        if existing:
-            if existing[1] != price:
-                c.execute("update offers set price=?, fetched_at=? where offer_id=?", (price, now, existing[0]))
-                c.execute("insert into price_history (offer_id, recorded_price, recorded_at) values (?,?,?)",
-                          (existing[0], price, now))
-            skipped += 1
-            continue
-        cur = c.execute(
-            "insert into offers (product_id, store_id, price, currency, product_url, fetched_at, data_status) values (?,?,?,?,?,?,?)",
-            (pids[name], stores[store], price, "INR", url, now, "verified"))
-        c.execute("insert into price_history (offer_id, recorded_price, recorded_at) values (?,?,?)",
-                  (cur.lastrowid, price, now))
-        added += 1
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "pricewise.db")
+CSV_PATH = os.path.join(BASE_DIR, "real_products.csv")
 
-c.commit()
-print("Offers added:", added, "| rows skipped:", skipped)
+ALLOWED_CATEGORIES = {
+    "Mobiles",
+    "Laptops",
+    "Accessories",
+    "Appliances",
+    "Books",
+    "Kitchen",
+    "Fashion",
+    "Beauty",
+    "Groceries",
+    "Home",
+    "Sports",
+}
+
+
+def is_valid_http_url(url):
+    """Ensure product URLs use http or https and include a valid domain."""
+    parsed = urlparse(url)
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
+def import_real_products(csv_path=CSV_PATH, db_path=DB_PATH):
+    """Load real product offers from CSV into SQLite without creating duplicates."""
+    conn = sqlite3.connect(db_path)
+    stores = {
+        name.strip(): sid
+        for sid, name in conn.execute("SELECT store_id, store_name FROM stores")
+    }
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+    pids = {}
+    added = 0
+    updated = 0
+    skipped = 0
+
+    with open(csv_path, newline="", encoding="utf-8-sig") as f:
+        for row_num, r in enumerate(csv.DictReader(f), start=2):
+            name = (r.get("product_name") or "").strip()
+            category = (r.get("category") or "").strip()
+            brand = (r.get("brand") or "").strip()
+            model = (r.get("model") or "").strip()
+            description = (r.get("description") or "").strip()
+            store = (r.get("store") or "").strip()
+            url = (r.get("url") or "").strip()
+            ptxt = (r.get("price") or "").replace(",", "").strip()
+
+            if not name or not store or not url or not ptxt:
+                skipped += 1
+                continue
+
+            if not is_valid_http_url(url):
+                print(f"Row {row_num} skipped: invalid URL '{url}'")
+                skipped += 1
+                continue
+
+            if category not in ALLOWED_CATEGORIES:
+                print(f"Row {row_num} skipped: unsupported category '{category}'")
+                skipped += 1
+                continue
+
+            try:
+                price = round(float(ptxt), 2)
+            except ValueError:
+                print(f"Row {row_num} skipped: invalid price '{ptxt}'")
+                skipped += 1
+                continue
+
+            if price <= 0:
+                print(f"Row {row_num} skipped: price must be positive ({price})")
+                skipped += 1
+                continue
+
+            if store not in stores:
+                cur = conn.execute(
+                    "INSERT INTO stores (store_name, source_type) VALUES (?, ?)",
+                    (store, "retailer"),
+                )
+                stores[store] = cur.lastrowid
+
+            if name not in pids:
+                row = conn.execute(
+                    "SELECT product_id FROM products WHERE product_name = ?",
+                    (name,),
+                ).fetchone()
+                if row:
+                    pids[name] = row[0]
+                else:
+                    cur = conn.execute(
+                        """
+                        INSERT INTO products (product_name, category, brand, model, description)
+                        VALUES (?, ?, ?, ?, ?)
+                        """,
+                        (name, category, brand, model, description),
+                    )
+                    pids[name] = cur.lastrowid
+
+            # Match by (product_id, store_id) so URL or price updates never duplicate offers
+            existing = conn.execute(
+                """
+                SELECT offer_id, price, product_url, data_status
+                FROM offers
+                WHERE product_id = ? AND store_id = ?
+                """,
+                (pids[name], stores[store]),
+            ).fetchone()
+
+            if existing:
+                offer_id, old_price, old_url, old_status = existing
+                price_changed = float(old_price) != price
+                url_changed = old_url != url
+                status_changed = old_status != "verified"
+
+                if price_changed or url_changed or status_changed:
+                    conn.execute(
+                        """
+                        UPDATE offers
+                        SET price = ?, product_url = ?, fetched_at = ?, data_status = 'verified'
+                        WHERE offer_id = ?
+                        """,
+                        (price, url, now, offer_id),
+                    )
+                    if price_changed:
+                        conn.execute(
+                            """
+                            INSERT INTO price_history (offer_id, recorded_price, recorded_at)
+                            VALUES (?, ?, ?)
+                            """,
+                            (offer_id, price, now),
+                        )
+                    updated += 1
+                else:
+                    skipped += 1
+                continue
+
+            cur = conn.execute(
+                """
+                INSERT INTO offers (
+                    product_id, store_id, price, currency, product_url, fetched_at, data_status
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (pids[name], stores[store], price, "INR", url, now, "verified"),
+            )
+            conn.execute(
+                """
+                INSERT INTO price_history (offer_id, recorded_price, recorded_at)
+                VALUES (?, ?, ?)
+                """,
+                (cur.lastrowid, price, now),
+            )
+            added += 1
+
+    conn.commit()
+    conn.close()
+    print(f"Offers added: {added} | updated: {updated} | unchanged/skipped: {skipped}")
+    return {"added": added, "updated": updated, "skipped": skipped}
+
+
+if __name__ == "__main__":
+    import_real_products()

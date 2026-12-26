@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="sptBg" x1="12" y1="12" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8F1FF"/>
+      <stop offset="100%" stop-color="#D2E4FF"/>
+    </linearGradient>
+    <radialGradient id="ballGrad" cx="45%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </radialGradient>
+  </defs>
+  <circle cx="60" cy="60" r="54" fill="url(#sptBg)"/>
+  <ellipse cx="60" cy="96" rx="35" ry="5" fill="#94A3B8" opacity="0.35"/>
+  <!-- Badminton Racket behind -->
+  <ellipse cx="75" cy="43" rx="18" ry="22" transform="rotate(28 75 43)" fill="#EFF6FF" stroke="#2563EB" stroke-width="3.5"/>
+  <line x1="65" y1="62" x2="50" y2="90" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/>
+  <!-- Racket strings -->
+  <path d="M67 28L85 56M74 25L90 49M63 36L82 32M61 46L87 40M65 55L85 50" stroke="#94A3B8" stroke-width="1"/>
+  <!-- Classic Football in front -->
+  <circle cx="48" cy="70" r="22" fill="url(#ballGrad)" stroke="#475569" stroke-width="1.5"/>
+  <polygon points="48,60 56,66 53,75 43,75 40,66" fill="#0F172A"/>
+  <path d="M48 60V49M56 66L67 62M53 75L60 86M43 75L36 86M40 66L29 62" stroke="#334155" stroke-width="1.8"/>
+</svg>
