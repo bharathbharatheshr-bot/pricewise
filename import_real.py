@@ -6,6 +6,7 @@ Run after editing real_products.csv: py import_real.py
 
 import csv
 import os
+import re
 import sqlite3
 from datetime import datetime, timezone
 from urllib.parse import urlparse
@@ -35,9 +36,28 @@ def is_valid_http_url(url):
     return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 
 
+def make_image_filename(product_name, explicit_filename=""):
+    """Return a clean, safe image filename for static/images/products/."""
+    cleaned = os.path.basename((explicit_filename or "").strip())
+    if cleaned:
+        return cleaned
+    slug = re.sub(r"[^a-z0-9]+", "-", (product_name or "").lower()).strip("-")
+    return f"{slug or 'product'}.jpg"
+
+
+def _ensure_image_column(conn):
+    """Add products.image_filename non-destructively if missing."""
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(products)").fetchall()}
+    if "image_filename" not in cols:
+        conn.execute(
+            "ALTER TABLE products ADD COLUMN image_filename TEXT NOT NULL DEFAULT ''"
+        )
+
+
 def import_real_products(csv_path=CSV_PATH, db_path=DB_PATH):
     """Load real product offers from CSV into SQLite without creating duplicates."""
     conn = sqlite3.connect(db_path)
+    _ensure_image_column(conn)
     stores = {
         name.strip(): sid
         for sid, name in conn.execute("SELECT store_id, store_name FROM stores")
@@ -59,6 +79,7 @@ def import_real_products(csv_path=CSV_PATH, db_path=DB_PATH):
             store = (r.get("store") or "").strip()
             url = (r.get("url") or "").strip()
             ptxt = (r.get("price") or "").replace(",", "").strip()
+            image_filename = make_image_filename(name, r.get("image_filename") or "")
 
             if not name or not store or not url or not ptxt:
                 skipped += 1
@@ -95,18 +116,25 @@ def import_real_products(csv_path=CSV_PATH, db_path=DB_PATH):
 
             if name not in pids:
                 row = conn.execute(
-                    "SELECT product_id FROM products WHERE product_name = ?",
+                    "SELECT product_id, image_filename FROM products WHERE product_name = ?",
                     (name,),
                 ).fetchone()
                 if row:
                     pids[name] = row[0]
+                    if not row[1]:
+                        conn.execute(
+                            "UPDATE products SET image_filename = ? WHERE product_id = ?",
+                            (image_filename, row[0]),
+                        )
                 else:
                     cur = conn.execute(
                         """
-                        INSERT INTO products (product_name, category, brand, model, description)
-                        VALUES (?, ?, ?, ?, ?)
+                        INSERT INTO products (
+                            product_name, category, brand, model, description, image_filename
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?)
                         """,
-                        (name, category, brand, model, description),
+                        (name, category, brand, model, description, image_filename),
                     )
                     pids[name] = cur.lastrowid
 

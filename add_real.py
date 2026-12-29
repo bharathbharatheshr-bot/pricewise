@@ -7,7 +7,7 @@ Run with: py add_real.py
 import csv
 import os
 from urllib.parse import urlparse
-from import_real import CSV_PATH, ALLOWED_CATEGORIES, import_real_products
+from import_real import CSV_PATH, ALLOWED_CATEGORIES, import_real_products, make_image_filename
 
 CATEGORY_LIST = sorted(ALLOWED_CATEGORIES)
 CSV_HEADERS = [
@@ -19,6 +19,7 @@ CSV_HEADERS = [
     "store",
     "price",
     "url",
+    "image_filename",
 ]
 COMMON_STORES = [
     "Amazon",
@@ -89,6 +90,7 @@ def main():
     model = _ask_non_empty("Model (e.g. WH-1000XM5): ")
     description = _ask_non_empty("Short description: ")
 
+    image_filename = make_image_filename(product_name)
     print("\nCommon stores:", ", ".join(COMMON_STORES))
     new_rows = []
 
@@ -107,6 +109,7 @@ def main():
                 "store": store,
                 "price": price,
                 "url": url,
+                "image_filename": image_filename,
             }
         )
         more = input("Add another store for this product? (y/n): ").strip().lower()

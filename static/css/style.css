@@ -299,6 +299,35 @@ body {
     box-shadow: 0 12px 26px rgba(11, 46, 111, 0.12);
 }
 
+.pw-product-thumb-box {
+    width: 100%;
+    height: 170px;
+    border-radius: 12px;
+    background-color: var(--pw-blue-soft);
+    border: 1px solid var(--pw-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    overflow: hidden;
+}
+
+.pw-product-thumb {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+}
+
+.pw-product-thumb-fallback {
+    width: 78px;
+    height: 78px;
+    object-fit: contain;
+    display: block;
+}
+
 .pw-cat-badge {
     background-color: var(--pw-blue-light);
     color: var(--pw-blue-dark);
@@ -388,11 +417,12 @@ body {
 }
 
 .pw-detail-icon-box {
-    width: 120px;
-    height: 120px;
+    width: 140px;
+    height: 140px;
     border-radius: 24px;
     background: linear-gradient(135deg, var(--pw-blue-soft), var(--pw-blue-light));
     border: 1px solid var(--pw-border);
+    overflow: hidden;
 }
 
 .pw-detail-emoji {
@@ -403,6 +433,15 @@ body {
 .pw-detail-cat-img {
     width: 96px;
     height: 96px;
+    object-fit: contain;
+    display: block;
+}
+
+.pw-detail-product-img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
     object-fit: contain;
     display: block;
 }

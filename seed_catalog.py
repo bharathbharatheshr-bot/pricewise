@@ -11,7 +11,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote_plus
 
-from import_real import import_real_products
+from import_real import import_real_products, make_image_filename
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "pricewise.db")
@@ -693,10 +693,16 @@ def _ensure_tables(cursor):
             category TEXT NOT NULL,
             brand TEXT NOT NULL,
             model TEXT NOT NULL,
-            description TEXT NOT NULL
+            description TEXT NOT NULL,
+            image_filename TEXT NOT NULL DEFAULT ''
         )
         """
     )
+    cols = {row[1] for row in cursor.execute("PRAGMA table_info(products)").fetchall()}
+    if "image_filename" not in cols:
+        cursor.execute(
+            "ALTER TABLE products ADD COLUMN image_filename TEXT NOT NULL DEFAULT ''"
+        )
     cursor.execute(
         """
         CREATE TABLE IF NOT EXISTS stores (
@@ -808,12 +814,15 @@ def seed_real_catalog(db_path=DB_PATH):
                 skipped_products += 1
                 continue
 
+            image_filename = make_image_filename(name)
             cursor.execute(
                 """
-                INSERT INTO products (product_name, category, brand, model, description)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO products (
+                    product_name, category, brand, model, description, image_filename
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (name, category, brand, model, description),
+                (name, category, brand, model, description, image_filename),
             )
             product_id = cursor.lastrowid
             added_products += 1

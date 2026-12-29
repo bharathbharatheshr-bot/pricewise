@@ -38,11 +38,12 @@
                 <div class="row align-items-center g-4">
                     <div class="col-md-3 col-lg-2 text-center">
                         <div class="pw-detail-icon-box mx-auto d-flex align-items-center justify-content-center p-2">
-                            {% if category_icons.get(product.category) %}
+                            {% if product.image_url %}
                             <img
-                                src="{{ url_for('static', filename='images/categories/' + category_icons.get(product.category)) }}"
-                                alt="{{ product.category }}"
-                                class="pw-detail-cat-img"
+                                src="{{ product.image_url }}"
+                                alt="{{ product.product_name }}"
+                                class="{% if product.has_product_image %}pw-detail-product-img{% else %}pw-detail-cat-img{% endif %}"
+                                data-fallback-src="{{ product.fallback_image_url }}"
                             >
                             {% else %}
                             <span class="pw-detail-emoji" aria-hidden="true">{{ category_emojis.get(product.category, '🛒') }}</span>

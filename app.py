@@ -8,7 +8,7 @@ import sqlite3
 from datetime import datetime
 from urllib.parse import quote_plus, urlparse
 from dotenv import load_dotenv
-from flask import Flask, abort, jsonify, render_template, request
+from flask import Flask, abort, jsonify, render_template, request, url_for
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_talisman import Talisman
@@ -50,6 +50,8 @@ limiter = Limiter(
 # Path to the SQLite database file in the current project folder
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "pricewise.db")
+PRODUCT_IMAGES_DIR = os.path.join(BASE_DIR, "static", "images", "products")
+ALLOWED_IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
 
 # Allow-listed categories with emoji icons for the navbar and home page tiles
 CATEGORIES = [
@@ -187,6 +189,36 @@ def safe_external_url(url):
     if parsed.scheme in ("http", "https") and parsed.netloc:
         return url.strip()
     return ""
+
+
+def _resolve_product_image(image_filename, category):
+    """Return (image_url, fallback_url, has_product_image) for a product."""
+    cat_icon = CATEGORY_ICON_MAP.get(category)
+    fallback_url = (
+        url_for("static", filename=f"images/categories/{cat_icon}")
+        if cat_icon
+        else ""
+    )
+
+    safe_name = os.path.basename((image_filename or "").strip())
+    if safe_name and os.path.isdir(PRODUCT_IMAGES_DIR):
+        candidates = [safe_name]
+        stem, _ = os.path.splitext(safe_name)
+        for ext in ALLOWED_IMAGE_EXTENSIONS:
+            candidate = f"{stem}{ext}"
+            if candidate not in candidates:
+                candidates.append(candidate)
+
+        for candidate in candidates:
+            full_path = os.path.join(PRODUCT_IMAGES_DIR, candidate)
+            if os.path.isfile(full_path):
+                return (
+                    url_for("static", filename=f"images/products/{candidate}"),
+                    fallback_url,
+                    True,
+                )
+
+    return fallback_url, fallback_url, False
 
 
 def _offer_status_meta(data_status):
@@ -332,6 +364,7 @@ def _fetch_top_deals(requested_page=1):
                 p.category,
                 p.brand,
                 p.model,
+                p.image_filename,
                 MIN(o.price) AS min_price,
                 COUNT(DISTINCT o.store_id) AS store_count,
                 CASE
@@ -353,6 +386,9 @@ def _fetch_top_deals(requested_page=1):
         ).fetchall()
 
         for row in rows:
+            image_url, fallback_url, has_product_image = _resolve_product_image(
+                row["image_filename"], row["category"]
+            )
             deals.append(
                 {
                     "product_id": row["product_id"],
@@ -360,6 +396,10 @@ def _fetch_top_deals(requested_page=1):
                     "category": row["category"],
                     "brand": row["brand"],
                     "model": row["model"],
+                    "image_filename": row["image_filename"],
+                    "image_url": image_url,
+                    "fallback_image_url": fallback_url,
+                    "has_product_image": has_product_image,
                     "min_price_formatted": format_inr(row["min_price"]),
                     "store_count": row["store_count"],
                     "status_badge": row["status_badge"],
@@ -535,6 +575,7 @@ def _run_search_query(where_sql, params, requested_page):
                 p.brand,
                 p.model,
                 p.description,
+                p.image_filename,
                 MIN(o.price) AS min_price,
                 COUNT(DISTINCT o.store_id) AS store_count,
                 CASE
@@ -587,6 +628,9 @@ def _run_search_query(where_sql, params, requested_page):
                     }
                 )
 
+            image_url, fallback_url, has_product_image = _resolve_product_image(
+                row["image_filename"], row["category"]
+            )
             results.append(
                 {
                     "product_id": row["product_id"],
@@ -595,6 +639,10 @@ def _run_search_query(where_sql, params, requested_page):
                     "brand": row["brand"],
                     "model": row["model"],
                     "description": row["description"],
+                    "image_filename": row["image_filename"],
+                    "image_url": image_url,
+                    "fallback_image_url": fallback_url,
+                    "has_product_image": has_product_image,
                     "min_price_formatted": format_inr(row["min_price"]),
                     "store_count": row["store_count"],
                     "status_badge": row["status_badge"],
@@ -737,7 +785,8 @@ def product_detail(product_id):
                     category,
                     brand,
                     model,
-                    description
+                    description,
+                    image_filename
                 FROM products
                 WHERE product_id = ?
                 """,
@@ -801,6 +850,9 @@ def product_detail(product_id):
                     }
                 )
 
+            image_url, fallback_url, has_product_image = _resolve_product_image(
+                product_row["image_filename"], product_row["category"]
+            )
             product = {
                 "product_id": product_row["product_id"],
                 "product_name": product_row["product_name"],
@@ -808,6 +860,10 @@ def product_detail(product_id):
                 "brand": product_row["brand"],
                 "model": product_row["model"],
                 "description": product_row["description"],
+                "image_filename": product_row["image_filename"],
+                "image_url": image_url,
+                "fallback_image_url": fallback_url,
+                "has_product_image": has_product_image,
                 "min_price_formatted": format_inr(min_price) if min_price is not None else None,
                 "store_count": len(offers),
             }
